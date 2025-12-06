@@ -1,0 +1,8 @@
+{
+  "name": "Praxis Lex",
+  "description": "A professional hybrid legal practice management platform featuring an integrated AI legal assistant, case management, and financial tools.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}
