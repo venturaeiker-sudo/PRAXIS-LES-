@@ -38,18 +38,31 @@ const VirtualRoom: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {virtualRooms.map(room => (
-                    <div key={room.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
-                        <div className="flex items-center justify-between mb-4">
+                    <div key={room.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-2 opacity-10">
+                            <Icons.Bot className="w-24 h-24" />
+                        </div>
+
+                        <div className="flex items-center justify-between mb-4 relative z-10">
                             <div className="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center">
                                 <Icons.Video className="w-5 h-5 text-purple-600" />
                             </div>
-                            <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">Activa</span>
+                            <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full flex items-center">
+                                <span className="w-2 h-2 bg-green-500 rounded-full mr-1 animate-pulse"></span>
+                                Activa
+                            </span>
                         </div>
-                        <h3 className="font-bold text-lg mb-2">{room.title}</h3>
-                        <div className="bg-slate-50 p-2 rounded text-xs text-slate-500 font-mono break-all mb-4">
+                        <h3 className="font-bold text-lg mb-2 relative z-10">{room.title}</h3>
+                        <div className="bg-slate-50 p-2 rounded text-xs text-slate-500 font-mono break-all mb-4 relative z-10">
                             {room.link}
                         </div>
-                        <button className="mt-auto w-full bg-slate-900 text-white py-2 rounded hover:bg-slate-800 transition-colors">
+
+                        <div className="flex items-center mb-4 text-xs text-lex-gold font-medium bg-lex-gold/5 p-2 rounded border border-lex-gold/20">
+                            <Icons.Bot className="w-4 h-4 mr-2" />
+                            <span>AI Assistant Monitorizando (Transcripción Activa)</span>
+                        </div>
+
+                        <button className="mt-auto w-full bg-slate-900 text-white py-2 rounded hover:bg-slate-800 transition-colors relative z-10">
                             Entrar a Sala
                         </button>
                     </div>
@@ -57,13 +70,13 @@ const VirtualRoom: React.FC = () => {
             </div>
 
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Crear Reunión">
-                 <form onSubmit={handleCreate} className="space-y-4">
+                <form onSubmit={handleCreate} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium mb-1">Nombre de la reunión</label>
                         <input required className="w-full border p-2 rounded-lg" value={title} onChange={e => setTitle(e.target.value)} />
                     </div>
                     <button type="submit" className="w-full bg-lex-900 text-white py-2 rounded-lg">Generar</button>
-                 </form>
+                </form>
             </Modal>
         </div>
     );

@@ -1,0 +1,66 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  USER
+  ABOGADO_JUNIOR
+  ABOGADO_SENIOR
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String?
+  avatarUrl     String?
+  role          UserRole  @default(USER)
+  status        UserStatus @default(ACTIVE)
+  language      String    @default("es")
+  timezone      String    @default("America/Santo_Domingo")
+  theme         String?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+  lastLoginAt   DateTime?
+  lastLoginIp   String?
+  biometricsEnabled Boolean @default(false)
+
+  // Relations inferred from findOne select
+  cases         Case[]
+  documents     Document[]
+  comments      Comment[]
+}
+
+model Case {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Document {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Comment {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+}

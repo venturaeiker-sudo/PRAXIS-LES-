@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  document-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3003:3003"
+    environment:
+      - DATABASE_URL=postgresql://praxislex:praxislex_dev_2024@postgres:5432/praxislex_db?schema=public
+      - NODE_ENV=development
+      - PORT=3003
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - postgres
+    networks:
+      - praxis-network
+
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=praxislex
+      - POSTGRES_PASSWORD=praxislex_dev_2024
+      - POSTGRES_DB=praxislex_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - praxis-network
+
+networks:
+  praxis-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

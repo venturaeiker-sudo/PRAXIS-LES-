@@ -1,0 +1,139 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum DocumentType {
+  DEMANDA
+  REPLICA
+  CONTESTACION
+  CONTRATO
+  SENTENCIA
+  OTRO
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum ActivityType {
+  DOCUMENT_CREATED
+  DOCUMENT_UPDATED
+  DOCUMENT_DELETED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  firstName String
+  lastName  String
+  avatarUrl String?
+  
+  documents Document[] @relation("CreatedBy")
+  activities Activity[]
+  comments  Comment[]
+}
+
+model Client {
+  id          String   @id @default(uuid())
+  firstName   String
+  lastName    String
+  companyName String?
+  
+  cases       Case[]
+  documents   Document[]
+}
+
+model Case {
+  id          String   @id @default(uuid())
+  caseNumber  String   @unique
+  title       String
+  clientId    String
+  
+  client      Client   @relation(fields: [clientId], references: [id])
+  documents   Document[]
+  activities  Activity[]
+}
+
+model Document {
+  id            String         @id @default(uuid())
+  title         String
+  type          DocumentType
+  status        DocumentStatus @default(DRAFT)
+  content       String?        @db.Text
+  htmlContent   String?        @db.Text
+  fileUrl       String?
+  fileName      String?
+  fileSize      Int?
+  mimeType      String?
+  
+  caseId        String?
+  case          Case?          @relation(fields: [caseId], references: [id])
+  
+  clientId      String?
+  client        Client?        @relation(fields: [clientId], references: [id])
+  
+  createdById   String
+  createdBy     User           @relation("CreatedBy", fields: [createdById], references: [id])
+  
+  generatedByAI Boolean        @default(false)
+  aiModel       String?
+  qualityScore  Int?           @default(0)
+  
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+  
+  versions      DocumentVersion[]
+  comments      Comment[]
+}
+
+model DocumentVersion {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id])
+  version    Int
+  content    String?  @db.Text
+  fileUrl    String?
+  createdAt  DateTime @default(now())
+  createdById String
+}
+
+model Activity {
+  id          String       @id @default(uuid())
+  type        ActivityType
+  description String
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  caseId      String?
+  case        Case?        @relation(fields: [caseId], references: [id])
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  content    String
+  documentId String?
+  document   Document? @relation(fields: [documentId], references: [id])
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id])
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+}
+
+model KnowledgeBase {
+  id           String @id @default(uuid())
+  title        String
+  content      String @db.Text
+  jurisdiction String
+  createdAt    DateTime @default(now())
+}

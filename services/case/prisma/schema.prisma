@@ -1,0 +1,247 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum DocumentType {
+  DEMANDA
+  REPLICA
+  CONTESTACION
+  CONTRATO
+  SENTENCIA
+  OTRO
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum ActivityType {
+  DOCUMENT_CREATED
+  DOCUMENT_UPDATED
+  DOCUMENT_DELETED
+  CASE_CREATED
+  CASE_UPDATED
+  USER_ASSIGNED
+  CASE_CLOSED
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  ABOGADO_SENIOR
+  ABOGADO_JUNIOR
+  CLIENTE
+}
+
+enum CaseType {
+  CIVIL
+  PENAL
+  LABORAL
+  INMOBILIARIO
+  ADMINISTRATIVO
+  CONSTITUCIONAL
+  FAMILIA
+  COMERCIAL
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum CaseStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED_WON
+  CLOSED_LOST
+  ARCHIVED
+}
+
+enum ClientType {
+  PERSONA_FISICA
+  PERSONA_JURIDICA
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  firstName String
+  lastName  String
+  avatarUrl String?
+  role      UserRole @default(ABOGADO_JUNIOR)
+  
+  documents Document[] @relation("CreatedBy")
+  assignedCases Case[] @relation("CaseAssignedTo")
+  activities Activity[]
+  comments  Comment[]
+  notifications Notification[]
+  
+  deletedAt DateTime?
+}
+
+model Client {
+  id          String   @id @default(uuid())
+  firstName   String
+  lastName    String
+  companyName String?
+  email       String?
+  cedula      String?  @unique
+  rnc         String?  @unique
+  type        ClientType @default(PERSONA_FISICA)
+  
+  cases       Case[]
+  documents   Document[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+}
+
+model Case {
+  id          String   @id @default(uuid())
+  caseNumber  String   @unique
+  title       String
+  description String?
+  
+  type        CaseType
+  status      CaseStatus @default(OPEN)
+  priority    Priority @default(MEDIUM)
+  
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id])
+  
+  assignedToId String
+  assignedTo   User   @relation("CaseAssignedTo", fields: [assignedToId], references: [id])
+  
+  counterparty String?
+  jurisdiction String?
+  court       String?
+  judge       String?
+  
+  filingDate  DateTime?
+  hearingDate DateTime?
+  deadlineDate DateTime?
+  closedDate  DateTime?
+  
+  amount      Decimal?
+  currency    String?
+  
+  tags        String[]
+  
+  documents   Document[]
+  activities  Activity[]
+  comments    Comment[] // Added relation to Comment if needed by Service, though Service uses "comments" query?
+  // CasesService findOne include: comments: true. 
+  // Wait, Comment model needs relation to Case.
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+}
+
+model Document {
+  id            String         @id @default(uuid())
+  title         String
+  type          DocumentType
+  status        DocumentStatus @default(DRAFT)
+  content       String?        @db.Text
+  htmlContent   String?        @db.Text
+  fileUrl       String?
+  fileName      String?
+  fileSize      Int?
+  mimeType      String?
+  
+  caseId        String?
+  case          Case?          @relation(fields: [caseId], references: [id])
+  
+  clientId      String?
+  client        Client?        @relation(fields: [clientId], references: [id])
+  
+  createdById   String
+  createdBy     User           @relation("CreatedBy", fields: [createdById], references: [id])
+  
+  generatedByAI Boolean        @default(false)
+  aiModel       String?
+  qualityScore  Int?           @default(0)
+  
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+  
+  versions      DocumentVersion[]
+  comments      Comment[]
+}
+
+model DocumentVersion {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id])
+  version    Int
+  content    String?  @db.Text
+  fileUrl    String?
+  createdAt  DateTime @default(now())
+  createdById String
+}
+
+model Activity {
+  id          String       @id @default(uuid())
+  type        ActivityType
+  description String
+  
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  
+  caseId      String?
+  case        Case?        @relation(fields: [caseId], references: [id])
+  
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  content    String
+  
+  documentId String?
+  document   Document? @relation(fields: [documentId], references: [id])
+  
+  caseId     String?   // Add Case relation
+  case       Case?     @relation(fields: [caseId], references: [id])
+  
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id])
+  
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String
+  title     String
+  message   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  metadata  Json?
+  createdAt DateTime @default(now())
+  readAt    DateTime?
+}
+
+model KnowledgeBase {
+  id           String @id @default(uuid())
+  title        String
+  content      String @db.Text
+  jurisdiction String
+  createdAt    DateTime @default(now())
+}

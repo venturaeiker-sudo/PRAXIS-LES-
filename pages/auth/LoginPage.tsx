@@ -1,8 +1,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
-import { View } from '../../types';
-import * as Icons from '../../components/Icons';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '@/context/AppContext';
+import { View } from '@/types';
+import * as Icons from '@/components/Icons';
 import { toast } from 'react-toastify';
 
 interface Props {
@@ -11,27 +12,28 @@ interface Props {
 
 // Official Google Icon SVG
 const GoogleIcon = () => (
-  <svg className="w-5 h-5" viewBox="0 0 24 24">
-    <path
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      fill="#4285F4"
-    />
-    <path
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      fill="#34A853"
-    />
-    <path
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.84z"
-      fill="#FBBC05"
-    />
-    <path
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-      fill="#EA4335"
-    />
-  </svg>
+    <svg className="w-5 h-5" viewBox="0 0 24 24">
+        <path
+            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+            fill="#4285F4"
+        />
+        <path
+            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+            fill="#34A853"
+        />
+        <path
+            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.84z"
+            fill="#FBBC05"
+        />
+        <path
+            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+            fill="#EA4335"
+        />
+    </svg>
 );
 
 const LoginPage: React.FC<Props> = ({ onNavigate }) => {
+    const navigate = useNavigate();
     const { login } = useApp();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -61,7 +63,7 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         if (!validateEmail(email)) {
@@ -75,12 +77,14 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
         }
 
         setIsLoading(true);
-        // Simulate API call
-        setTimeout(() => {
-            login(email);
+        try {
+            await login(email, password);
+            navigate('/dashboard'); // Explicit navigation after success
+        } catch (error) {
+            // Error handling is done in login function (toast)
+        } finally {
             setIsLoading(false);
-            toast.success(`Bienvenido de nuevo`);
-        }, 1500);
+        }
     };
 
     const initiateGoogleLogin = () => {
@@ -96,11 +100,11 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
 
         setShowGoogleModal(false);
         setIsLoading(true);
-        
+
         toast.info("Verificando asociación de cuenta...");
 
         setTimeout(() => {
-            login(selectedGoogleAccount);
+            login(selectedGoogleAccount, "mock-google-password"); // NOTE: Google auth flow needs real integration later
             toast.success("Cuenta Google asociada exitosamente.");
             setIsLoading(false);
         }, 1500);
@@ -148,11 +152,11 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
     const verifyFace = () => {
         // 1. Capture frame (Simulation of data processing)
         if (videoRef.current) {
-             const canvas = document.createElement('canvas');
-             canvas.width = videoRef.current.videoWidth;
-             canvas.height = videoRef.current.videoHeight;
-             const ctx = canvas.getContext('2d');
-             if (ctx) ctx.drawImage(videoRef.current, 0, 0);
+            const canvas = document.createElement('canvas');
+            canvas.width = videoRef.current.videoWidth;
+            canvas.height = videoRef.current.videoHeight;
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.drawImage(videoRef.current, 0, 0);
         }
 
         // 2. Process Verification (Real Match Logic against Storage)
@@ -161,7 +165,7 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                 // Safely handle null user in localStorage to prevent "Cannot read properties of null (reading 'biometricsEnabled')"
                 // We rely solely on the secure key for enrollment check
                 const storedBioRecord = localStorage.getItem('praxis_bio_secure_key');
-                
+
                 if (!storedBioRecord) {
                     // No biometric data found in this browser
                     setBioStatus('failed');
@@ -176,11 +180,11 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                 if (record && record.email && record.faceHash) {
                     setBioStatus('success');
                     toast.success(`Identidad verificada: ${record.fullName}`);
-                    
+
                     // Delay to show success animation before redirecting
                     setTimeout(() => {
                         stopCamera();
-                        login(record.email); 
+                        login(record.email, "biometric-bypass-token"); // Mechanism to be refined
                     }, 1500);
                 } else {
                     throw new Error("Datos biométricos corruptos");
@@ -207,8 +211,10 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                     <label className="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
                     <div className="relative">
                         <Icons.MessageSquareText className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-                        <input 
-                            type="email" 
+                        <input
+                            type="email"
+                            name="email"
+                            autoComplete="username"
                             required
                             className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-lex-gold/50 focus:border-lex-gold outline-none transition-all"
                             placeholder="nombre@firma.com"
@@ -225,8 +231,10 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                     </div>
                     <div className="relative">
                         <Icons.Shield className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-                        <input 
-                            type="password" 
+                        <input
+                            type="password"
+                            name="password"
+                            autoComplete="current-password"
                             required
                             className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-lex-gold/50 focus:border-lex-gold outline-none transition-all"
                             placeholder="••••••••"
@@ -236,8 +244,8 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                     </div>
                 </div>
 
-                <button 
-                    type="submit" 
+                <button
+                    type="submit"
                     disabled={isLoading}
                     className="w-full bg-lex-900 text-white py-3 rounded-xl font-medium hover:bg-lex-800 transition-all shadow-lg shadow-slate-200 disabled:opacity-70 flex justify-center items-center"
                 >
@@ -255,7 +263,7 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-                <button 
+                <button
                     type="button"
                     onClick={initiateGoogleLogin}
                     disabled={isLoading || googleLoading}
@@ -270,7 +278,7 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                         </>
                     )}
                 </button>
-                <button 
+                <button
                     type="button"
                     onClick={handleBiometricLogin}
                     disabled={isLoading}
@@ -280,8 +288,14 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                 </button>
             </div>
 
+            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 mt-4">
+                <p className="text-xs text-slate-500 text-center">
+                    <strong>Nota:</strong> Ahora usando autenticación real con Supabase. Asegúrese de que su cuenta existe en el sistema.
+                </p>
+            </div>
+
             <p className="text-center text-sm text-slate-600">
-                ¿No tienes cuenta? <button onClick={() => onNavigate(View.REGISTER)} className="text-lex-gold font-bold hover:underline">Regístrate gratis</button>
+                ¿No tienes cuenta? <button onClick={() => navigate('/register')} className="text-lex-gold font-bold hover:underline">Regístrate gratis</button>
             </p>
 
             {/* Custom Google Association Modal Simulation */}
@@ -294,17 +308,16 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                                 <Icons.X className="w-5 h-5" />
                             </button>
                         </div>
-                        
+
                         <div className="p-6 space-y-4">
                             <p className="text-sm text-slate-500 mb-2">Asociar cuenta de Google para acceso seguro a Praxis Lex.</p>
-                            
-                            <button 
+
+                            <button
                                 onClick={() => setSelectedGoogleAccount("carlos.ventura@gmail.com")}
-                                className={`w-full flex items-center p-3 rounded-lg border transition-all ${
-                                    selectedGoogleAccount === "carlos.ventura@gmail.com" 
-                                    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500" 
+                                className={`w-full flex items-center p-3 rounded-lg border transition-all ${selectedGoogleAccount === "carlos.ventura@gmail.com"
+                                    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
                                     : "border-slate-200 hover:bg-slate-50"
-                                }`}
+                                    }`}
                             >
                                 <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 mr-3">C</div>
                                 <div className="text-left">
@@ -313,13 +326,12 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                                 </div>
                             </button>
 
-                            <button 
+                            <button
                                 onClick={() => setSelectedGoogleAccount("abogado.firma@praxislex.com")}
-                                className={`w-full flex items-center p-3 rounded-lg border transition-all ${
-                                    selectedGoogleAccount === "abogado.firma@praxislex.com" 
-                                    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500" 
+                                className={`w-full flex items-center p-3 rounded-lg border transition-all ${selectedGoogleAccount === "abogado.firma@praxislex.com"
+                                    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
                                     : "border-slate-200 hover:bg-slate-50"
-                                }`}
+                                    }`}
                             >
                                 <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 mr-3">A</div>
                                 <div className="text-left">
@@ -334,7 +346,7 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-4 bg-slate-50 flex justify-end">
-                            <button 
+                            <button
                                 onClick={confirmGoogleAssociation}
                                 disabled={!selectedGoogleAccount}
                                 className="bg-lex-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-lex-800 disabled:opacity-50 transition-colors"
@@ -355,22 +367,22 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                                 <Icons.X className="w-6 h-6" />
                             </button>
                         </div>
-                        
+
                         <div className="p-6 text-center z-10 pt-10">
                             <h3 className="text-xl font-bold text-white mb-1">Verificación Facial</h3>
                             <p className="text-sm text-slate-400">Mantenga el rostro estable</p>
                         </div>
-                        
+
                         <div className="relative w-full aspect-square bg-black overflow-hidden flex items-center justify-center">
                             {/* Video Stream */}
-                            <video 
+                            <video
                                 ref={videoRef}
-                                autoPlay 
-                                playsInline 
-                                muted 
+                                autoPlay
+                                playsInline
+                                muted
                                 className="w-full h-full object-cover transform scale-x-[-1] opacity-80"
                             />
-                            
+
                             {/* Scanning UI Layer */}
                             <div className="absolute inset-0 flex items-center justify-center">
                                 {/* Success Ring */}
@@ -382,11 +394,10 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                                     <div className="absolute inset-0 border-[6px] border-red-500 z-30 animate-pulse"></div>
                                 )}
 
-                                <div className={`w-56 h-56 border-2 rounded-3xl relative transition-all duration-300 ${
-                                    bioStatus === 'success' ? 'border-green-500' :
+                                <div className={`w-56 h-56 border-2 rounded-3xl relative transition-all duration-300 ${bioStatus === 'success' ? 'border-green-500' :
                                     bioStatus === 'failed' ? 'border-red-500' :
-                                    'border-white/30'
-                                }`}>
+                                        'border-white/30'
+                                    }`}>
                                     {/* Scanning Laser */}
                                     {(bioStatus === 'scanning' || bioStatus === 'verifying') && (
                                         <div className="absolute top-0 left-0 w-full h-1 bg-cyan-400 shadow-[0_0_20px_rgba(34,211,238,1)] animate-[scan_1.5s_linear_infinite] z-20"></div>
@@ -397,7 +408,7 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                                     <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-cyan-500 rounded-tr-xl -mt-0.5 -mr-0.5"></div>
                                     <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-cyan-500 rounded-bl-xl -mb-0.5 -ml-0.5"></div>
                                     <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-cyan-500 rounded-br-xl -mb-0.5 -mr-0.5"></div>
-                                    
+
                                     {/* Grid Overlay */}
                                     <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 opacity-20">
                                         {[...Array(16)].map((_, i) => <div key={i} className="border border-cyan-500/30"></div>)}
@@ -407,21 +418,21 @@ const LoginPage: React.FC<Props> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-8 bg-black flex flex-col items-center justify-center min-h-[120px]">
-                             {bioStatus === 'init' && <p className="text-slate-400 animate-pulse">Iniciando cámara...</p>}
-                             {bioStatus === 'scanning' && <p className="text-cyan-400 font-mono tracking-widest animate-pulse">ESCANEANDO...</p>}
-                             {bioStatus === 'verifying' && <p className="text-yellow-400 font-mono tracking-widest animate-pulse">VERIFICANDO...</p>}
-                             {bioStatus === 'success' && (
-                                 <div className="flex flex-col items-center text-green-500 animate-fadeIn">
-                                     <Icons.CheckCircle2 className="w-8 h-8 mb-2" />
-                                     <p className="font-bold">ACCESO CONCEDIDO</p>
-                                 </div>
-                             )}
-                             {bioStatus === 'failed' && (
-                                 <div className="flex flex-col items-center text-red-500 animate-fadeIn">
-                                     <Icons.AlertCircle className="w-8 h-8 mb-2" />
-                                     <p className="font-bold">NO RECONOCIDO</p>
-                                 </div>
-                             )}
+                            {bioStatus === 'init' && <p className="text-slate-400 animate-pulse">Iniciando cámara...</p>}
+                            {bioStatus === 'scanning' && <p className="text-cyan-400 font-mono tracking-widest animate-pulse">ESCANEANDO...</p>}
+                            {bioStatus === 'verifying' && <p className="text-yellow-400 font-mono tracking-widest animate-pulse">VERIFICANDO...</p>}
+                            {bioStatus === 'success' && (
+                                <div className="flex flex-col items-center text-green-500 animate-fadeIn">
+                                    <Icons.CheckCircle2 className="w-8 h-8 mb-2" />
+                                    <p className="font-bold">ACCESO CONCEDIDO</p>
+                                </div>
+                            )}
+                            {bioStatus === 'failed' && (
+                                <div className="flex flex-col items-center text-red-500 animate-fadeIn">
+                                    <Icons.AlertCircle className="w-8 h-8 mb-2" />
+                                    <p className="font-bold">NO RECONOCIDO</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

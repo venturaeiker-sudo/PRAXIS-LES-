@@ -5,21 +5,21 @@ import * as Icons from '../components/Icons';
 import { toast } from 'react-toastify';
 
 const SecurityManager: React.FC = () => {
-    const { securityLogs } = useApp();
-    const [is2FAEnabled, setIs2FAEnabled] = useState(false);
+    const { securityLogs, currentUser, toggle2FA } = useApp();
+    const is2FAEnabled = currentUser?.twoFactorEnabled || false;
 
     const handleExportCSV = () => {
         if (securityLogs.length === 0) {
             toast.info("No hay registros para exportar.");
             return;
         }
-        
+
         const headers = ["Acción", "Usuario", "IP", "Fecha", "Estado"];
         const rows = securityLogs.map(log => [log.action, log.user, log.ip, log.date, log.status]);
-        
-        const csvContent = "data:text/csv;charset=utf-8," 
+
+        const csvContent = "data:text/csv;charset=utf-8,"
             + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-            
+
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
@@ -30,14 +30,7 @@ const SecurityManager: React.FC = () => {
         toast.success("Logs de auditoría exportados correctamente.");
     };
 
-    const toggle2FA = () => {
-        setIs2FAEnabled(!is2FAEnabled);
-        if (!is2FAEnabled) {
-            toast.success("Autenticación de Dos Factores (2FA) ACTIVADA.");
-        } else {
-            toast.warn("Autenticación de Dos Factores (2FA) DESACTIVADA.");
-        }
-    };
+
 
     return (
         <div className="p-6 md:p-8 max-w-7xl mx-auto h-full flex flex-col animate-fadeIn">
@@ -60,17 +53,16 @@ const SecurityManager: React.FC = () => {
                                 {is2FAEnabled ? "Cuenta Protegida" : "Cuenta Vulnerable"}
                             </h3>
                             <p className={`text-sm ${is2FAEnabled ? 'text-green-700' : 'text-orange-700'}`}>
-                                {is2FAEnabled 
-                                    ? "La Autenticación de Dos Factores (2FA) está activa y funcionando." 
+                                {is2FAEnabled
+                                    ? "La Autenticación de Dos Factores (2FA) está activa y funcionando."
                                     : "Recomendamos activar 2FA para cumplir con las políticas de seguridad."}
                             </p>
                         </div>
                     </div>
-                    <button 
+                    <button
                         onClick={toggle2FA}
-                        className={`px-6 py-2 rounded-lg font-bold text-white shadow-sm transition-transform active:scale-95 ${
-                            is2FAEnabled ? 'bg-slate-500 hover:bg-slate-600' : 'bg-orange-600 hover:bg-orange-700'
-                        }`}
+                        className={`px-6 py-2 rounded-lg font-bold text-white shadow-sm transition-transform active:scale-95 ${is2FAEnabled ? 'bg-slate-500 hover:bg-slate-600' : 'bg-orange-600 hover:bg-orange-700'
+                            }`}
                     >
                         {is2FAEnabled ? "Desactivar 2FA" : "Activar 2FA Ahora"}
                     </button>
@@ -99,7 +91,7 @@ const SecurityManager: React.FC = () => {
                     </div>
                 </div>
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                     <div className="flex items-center gap-3 mb-2">
+                    <div className="flex items-center gap-3 mb-2">
                         <Icons.Users className="w-6 h-6 text-lex-gold" />
                         <h3 className="font-bold text-lg">RLS Policies</h3>
                     </div>
@@ -111,7 +103,7 @@ const SecurityManager: React.FC = () => {
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1">
                 <div className="p-6 border-b border-slate-100 flex justify-between items-center">
                     <h3 className="font-bold text-lg">Registro de Auditoría</h3>
-                    <button 
+                    <button
                         onClick={handleExportCSV}
                         className="flex items-center text-sm text-blue-600 hover:underline hover:text-blue-800 font-medium"
                     >
@@ -136,11 +128,10 @@ const SecurityManager: React.FC = () => {
                                 <td className="p-4 text-sm font-mono text-slate-500">{log.ip}</td>
                                 <td className="p-4 text-sm text-slate-500">{log.date}</td>
                                 <td className="p-4">
-                                    <span className={`text-xs px-2 py-1 rounded-full ${
-                                        log.status === 'Success' ? 'bg-green-100 text-green-700' :
-                                        log.status === 'Fail' ? 'bg-red-100 text-red-700' :
-                                        'bg-yellow-100 text-yellow-700'
-                                    }`}>
+                                    <span className={`text-xs px-2 py-1 rounded-full ${log.status === 'Success' ? 'bg-green-100 text-green-700' :
+                                            log.status === 'Fail' ? 'bg-red-100 text-red-700' :
+                                                'bg-yellow-100 text-yellow-700'
+                                        }`}>
                                         {log.status}
                                     </span>
                                 </td>

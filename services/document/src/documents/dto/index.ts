@@ -1,0 +1,4 @@
+export * from './create-document.dto';
+export * from './update-document.dto';
+export * from './generate-document.dto';
+export * from './query-documents.dto';
